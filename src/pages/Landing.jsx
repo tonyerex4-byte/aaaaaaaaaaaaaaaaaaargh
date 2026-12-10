@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { MessageSquare, ShieldCheck, History, Sparkles, ArrowRight } from 'lucide-react';
+import { MessageSquare, ShieldCheck, History, Sparkles, ArrowRight, Share2 } from 'lucide-react';
 import logoUrl from '@/assets/r3x-logo.svg';
 import FaqSection from '@/components/landing/FaqSection';
 import PublicNav from '@/components/site/PublicNav';
@@ -17,6 +17,32 @@ const FEATURES = [
 export default function Landing() {
 	const navigate = useNavigate();
 	const featured = GUIDES.slice(0, 3);
+
+	const handleShare = async () => {
+		const data = {
+			title: 'R3X AI',
+			text: 'Try R3X AI – your smart AI companion!',
+			url: 'https://chatr3x.com/',
+		};
+
+		if (navigator.share) {
+			try {
+				await navigator.share(data);
+			} catch (error) {
+				if (error?.name !== 'AbortError') {
+					console.error('Unable to share R3X AI:', error);
+				}
+			}
+			return;
+		}
+
+		try {
+			await navigator.clipboard.writeText(data.url);
+			alert('Website link copied!');
+		} catch {
+			alert('Copy this website link: ' + data.url);
+		}
+	};
 
 	return (
 		<div className="min-h-screen">
@@ -39,6 +65,9 @@ export default function Landing() {
 					<div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
 						<button onClick={() => navigate('/chat')} className="btn-neon text-base">
 							Open R3X Chat <ArrowRight className="h-4 w-4" />
+						</button>
+						<button type="button" onClick={handleShare} className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm text-foreground transition-colors hover:border-primary/50 hover:text-primary">
+							<Share2 className="h-4 w-4" /> Share R3X AI
 						</button>
 					</div>
 
