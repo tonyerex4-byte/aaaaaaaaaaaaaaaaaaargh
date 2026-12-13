@@ -54,6 +54,7 @@ A browser-exposed `VITE_GEMINI_API_KEY` is not suitable for production. For a pu
 
 ## Deployment & Android app
 
+- Build with `npm run build`, then start the Node runtime with `npm start`. The server serves `dist/` and proxies `/auth`, `/api`, and `/upload` to the backend configured by the server-side `BACKEND_URL` environment variable. Point it at the `the-real-app` backend; do not put backend secrets in a `VITE_` variable.
 - Publish from the app dashboard for your live HTTPS URL (PWA install, payment redirects, and AdSense all depend on it).
 - **Desktop app:** Chrome/Edge → Install R3X Chat (PWA).
 - **Android APK:** PWABuilder (paste your live URL → Android → download signed APK/AAB) or Capacitor:
