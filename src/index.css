@@ -160,3 +160,78 @@ svg,
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* Light theme palette */
+@media (prefers-color-scheme: light) {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 0 0% 20%;
+    --card: 255 255% 100%;
+    --card-foreground: 0 0% 20%;
+    --popover: 255 255% 100%;
+    --popover-foreground: 0 0% 20%;
+    --primary: 187 100% 47%;
+    --primary-foreground: 222 40% 4%;
+    --secondary: 222 22% 9%;
+    --secondary-foreground: 0 0% 20%;
+    --muted: 222 20% 9%;
+    --muted-foreground: 0 0% 20%;
+    --accent: 310 90% 62%;
+    --accent-foreground: 222 40% 4%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 80%;
+    --input: 0 0% 90%;
+    --ring: 187 100% 47%;
+    --radius: 0.65rem;
+    --chart-1: 187 100% 47%;
+    --chart-2: 310 90% 62%;
+    --chart-3: 200 90% 60%;
+    --chart-4: 265 90% 66%;
+    --chart-5: 160 84% 45%;
+  }
+
+  @layer base {
+    html {
+      color-scheme: light;
+    }
+    body {
+      @apply bg-background text-foreground;
+      background-image: none;
+    }
+    ::selection {
+      background: rgba(34, 211, 238, 0.35);
+    }
+  }
+}
+
+/* White theme palette */
+:root[data-theme='white'] {
+  --background: 210 40% 98%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 187 100% 38%;
+  --primary-foreground: 222 40% 4%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 16% 47%;
+  --accent: 310 75% 48%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 214 32% 91%;
+  --input: 214 32% 91%;
+  --ring: 187 100% 38%;
+  color-scheme: light;
+}
+
+:root[data-theme='white'] body {
+  background-image:
+    radial-gradient(900px 480px at 15% -10%, rgba(34, 211, 238, 0.12), transparent 60%),
+    radial-gradient(900px 480px at 85% -10%, rgba(232, 121, 249, 0.10), transparent 60%),
+    radial-gradient(1200px 700px at 50% 110%, rgba(34, 211, 238, 0.08), transparent 60%);
+}

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { createSign } from 'node:crypto';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(process.env.DIST_DIR || path.join(root, 'dist'));
@@ -110,9 +111,128 @@ async function serveFile(req, res, pathname) {
   res.end(await readFile(filePath));
 }
 
+async function generateVertexImage(prompt) {
+  const project = process.env.GOOGLE_CLOUD_PROJECT;
+  const location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
+  const model = process.env.VERTEX_IMAGE_MODEL || 'imagen-4.0-generate-001';
+
+  if (!project) {
+    throw Object.assign(new Error('Set GOOGLE_CLOUD_PROJECT for Vertex AI image generation.'), { statusCode: 503 });
+  }
+
+  const token = await getGoogleAccessToken();
+  const endpoint = `https://${location}-aiplatform.googleapis.com/v1/projects/${encodeURIComponent(project)}/locations/${encodeURIComponent(location)}/publishers/google/models/${encodeURIComponent(model)}:predict`;
+  const upstream = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json; charset=utf-8',
+    },
+    body: JSON.stringify({
+      instances: [{ prompt }],
+      parameters: { sampleCount: 1 },
+    }),
+  });
+
+  const json = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) {
+    throw Object.assign(
+      new Error(json.error?.message || `Vertex AI image generation failed (${upstream.status})`),
+      { statusCode: upstream.status }
+    );
+  }
+
+  const prediction = json.predictions?.[0];
+  const base64 = prediction?.bytesBase64Encoded;
+  if (!base64) throw new Error('Vertex AI returned no image');
+
+  const mimeType = prediction.mimeType || 'image/png';
+  return {
+    url: `data:${mimeType};base64,${base64}`,
+    type: 'image',
+    provider: 'vertex-imagen',
+  };
+}
+
+async function getGoogleAccessToken() {
+  if (process.env.GOOGLE_ACCESS_TOKEN) return process.env.GOOGLE_ACCESS_TOKEN;
+
+  const credentialsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  if (!credentialsPath) {
+    throw Object.assign(
+      new Error('Set GOOGLE_ACCESS_TOKEN or GOOGLE_APPLICATION_CREDENTIALS for Vertex AI.'),
+      { statusCode: 503 }
+    );
+  }
+
+  const credentials = JSON.parse(await readFile(credentialsPath, 'utf8'));
+  if (credentials.type !== 'service_account' || !credentials.client_email || !credentials.private_key) {
+    throw new Error('GOOGLE_APPLICATION_CREDENTIALS must point to a Google service-account JSON key.');
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const header = encode({ alg: 'RS256', typ: 'JWT', kid: credentials.private_key_id });
+  const payload = encode({
+    iss: credentials.client_email,
+    scope: 'https://www.googleapis.com/auth/cloud-platform',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: now,
+    exp: now + 3600,
+  });
+  const unsigned = `${header}.${payload}`;
+  const signer = createSign('RSA-SHA256');
+  signer.update(unsigned);
+  const signature = signer.sign(credentials.private_key, 'base64url');
+
+  const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: `${unsigned}.${signature}`,
+    }),
+  });
+  const tokenJson = await tokenResponse.json().catch(() => ({}));
+  if (!tokenResponse.ok || !tokenJson.access_token) {
+    throw new Error(tokenJson.error_description || tokenJson.error || 'Google OAuth token exchange failed');
+  }
+  return tokenJson.access_token;
+}
+
 createServer(async (req, res) => {
   const requestUrl = new URL(req.url || '/', 'http://localhost');
   try {
+    if (req.method === 'POST' && requestUrl.pathname === '/api/generateMedia') {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      let payload;
+      try {
+        payload = JSON.parse(body || '{}');
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ message: 'Invalid JSON request.' }));
+        return;
+      }
+
+      if (payload.type !== 'image' || typeof payload.prompt !== 'string' || !payload.prompt.trim()) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ message: 'An image prompt is required.' }));
+        return;
+      }
+
+      try {
+        const asset = await generateVertexImage(payload.prompt.trim());
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(asset));
+      } catch (error) {
+        const status = error.statusCode || 500;
+        res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ message: error.message || 'Vertex AI image generation failed.' }));
+      }
+      return;
+    }
+
     if (isBackendRequest(requestUrl.pathname)) {
       await proxyRequest(req, res);
       return;

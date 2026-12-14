@@ -52,6 +52,24 @@ VITE_APP_ID=
 
 A browser-exposed `VITE_GEMINI_API_KEY` is not suitable for production. For a public deployment, proxy Gemini requests through a server-side endpoint and keep the API key in server environment variables. Never commit `.env.local`.
 
+## Vertex AI image generation
+
+The Studio image tab uses a server-side Vertex AI Imagen endpoint. Configure the server with:
+
+```bash
+GOOGLE_CLOUD_PROJECT=your-google-cloud-project
+GOOGLE_CLOUD_LOCATION=us-central1
+VERTEX_IMAGE_MODEL=imagen-4.0-generate-001
+```
+
+For a service account, set:
+
+```bash
+GOOGLE_APPLICATION_CREDENTIALS=/absolute/path/to/service-account.json
+```
+
+The service account needs Vertex AI User permissions and the Vertex AI API must be enabled. For temporary local testing, `GOOGLE_ACCESS_TOKEN` can be set instead. Keep credentials out of `VITE_` variables and never expose service-account JSON in the browser.
+
 ## Deployment & Android app
 
 - Build with `npm run build`, then start the Node runtime with `npm start`. The server serves `dist/` and proxies `/auth`, `/api`, and `/upload` to the backend configured by the server-side `BACKEND_URL` environment variable. Point it at the `the-real-app` backend; do not put backend secrets in a `VITE_` variable.

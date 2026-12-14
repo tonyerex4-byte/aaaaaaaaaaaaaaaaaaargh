@@ -26,6 +26,19 @@ async function request(path, options = {}) {
 /** @param {string} functionName @param {Record<string, any>} [payload] */
 export async function invoke(functionName, payload = {}) {
   if (functionName === 'r3xChat') return invokeGeminiChat(payload);
+
+  if (functionName === 'generateMedia' && payload.type === 'image') {
+    try {
+      return await request(`/api/${functionName.replace(/^\//, '')}`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    } catch (error) {
+      if (error.status !== 503) throw error;
+      return generateImage(payload);
+    }
+  }
+
   return request(`/api/${functionName.replace(/^\//, '')}`, {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -206,6 +219,13 @@ export const app = {
     return res.data;
   },
 };
+
+async function generateImage(payload) {
+  const seed = Math.floor(Math.random() * 1_000_000_000);
+  const prompt = encodeURIComponent(payload.prompt);
+  const url = `https://image.pollinations.ai/prompt/${prompt}?width=1024&height=1024&seed=${seed}&model=flux&nologo=true&enhance=true`;
+  return { data: { url, type: 'image', provider: 'pollinations' } };
+}
 
 export const base44 = {
   auth,

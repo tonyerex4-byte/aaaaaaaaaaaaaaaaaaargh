@@ -18,6 +18,7 @@ export default function Settings() {
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') === 'white' ? 'white' : 'normal');
 
   const deleteAccount = async () => {
     setDeleting(true);
@@ -45,6 +46,12 @@ export default function Settings() {
 
   const signOut = async () => {
     await logout('/');
+  };
+
+  const changeTheme = (value) => {
+    setTheme(value);
+    localStorage.setItem('theme', value);
+    document.documentElement.dataset.theme = value;
   };
 
   return (
@@ -137,6 +144,20 @@ export default function Settings() {
             <Button variant="outline" className="mt-3" onClick={signOut}>Sign out</Button>
           </div>
         )}
+
+        <div className="panel p-5">
+          <h2 className="text-sm font-semibold text-foreground">Appearance</h2>
+          <label htmlFor="theme" className="mt-3 block text-sm text-muted-foreground">Color theme</label>
+          <select
+            id="theme"
+            value={theme}
+            onChange={(e) => changeTheme(e.target.value)}
+            className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
+          >
+            <option value="normal">Normal color</option>
+            <option value="white">White</option>
+          </select>
+        </div>
       </div>
 
       {deleteStep > 0 && (
