@@ -12,6 +12,7 @@ const backendUrl = process.env.BACKEND_URL?.replace(/\/$/, '');
 const port = Number(process.env.PORT || 3000);
 const MAX_MEDIA_REQUEST_BYTES = 16 * 1024;
 const MAX_MEDIA_PROMPT_LENGTH = 2000;
+const MAX_CHAT_REQUEST_BYTES = 16 * 1024;
 const mimeTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
@@ -202,6 +203,65 @@ async function getGoogleAccessToken() {
   return tokenJson.access_token;
 }
 
+async function handleChat(req, res) {
+  const declaredLength = Number(req.headers['content-length'] || 0);
+  if (declaredLength > MAX_CHAT_REQUEST_BYTES) {
+    req.resume();
+    res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ message: 'Chat request is too large.' }));
+    return;
+  }
+
+  let body = '';
+  let bodyBytes = 0;
+  let oversized = false;
+  for await (const chunk of req) {
+    bodyBytes += chunk.length;
+    if (bodyBytes > MAX_CHAT_REQUEST_BYTES) {
+      oversized = true;
+      body = '';
+      continue;
+    }
+    if (!oversized) body += chunk;
+  }
+  if (oversized) {
+    res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ message: 'Chat request is too large.' }));
+    return;
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(body || '{}');
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ message: 'Invalid JSON request.' }));
+    return;
+  }
+
+  const { message, history = [] } = payload;
+  if (typeof message !== 'string' || !message.trim()) {
+    res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ message: 'A message is required.' }));
+    return;
+  }
+
+  const reply = localChatReply(message.trim(), history);
+  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify({ data: { reply, provider: 'local' } }));
+}
+
+function localChatReply(message, history) {
+  const lower = message.toLowerCase();
+  if (lower.includes('hi') || lower.includes('hello') || lower.includes('hey')) {
+    return "Hello! I'm R3X running in local mode. No AI backend is configured, so I can echo your messages and let you test the chat. Connect a backend to get real AI responses.";
+  } else if (lower.includes('your name') || lower.includes('who are you')) {
+    return "I'm R3X, your AI companion. I'm currently running in local (offline) mode because no backend is connected.";
+  } else {
+    return `You said: "${message}". I'm running in local mode without an AI backend, so I can't generate a real response yet. Connect a backend to chat with R3X for real.`;
+  }
+}
+
 createServer(async (req, res) => {
   const requestUrl = new URL(req.url || '/', 'http://localhost');
   try {
@@ -261,6 +321,11 @@ createServer(async (req, res) => {
         res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ message: error.message || 'Vertex AI image generation failed.' }));
       }
+      return;
+    }
+
+    if (req.method === 'POST' && requestUrl.pathname === '/api/chat') {
+      await handleChat(req, res);
       return;
     }
 
