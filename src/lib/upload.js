@@ -6,7 +6,7 @@ export function uploadPrivateWithProgress(file, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/upload');
-    const token = typeof window !== 'undefined' ? window.localStorage.getItem('base44_access_token') : null;
+    const token = typeof window !== 'undefined' ? window.localStorage.getItem('r3x_access_token') : null;
     if (token) xhr.setRequestHeader('Authorization', 'Bearer ' + token);
     xhr.responseType = 'json';
     xhr.upload.onprogress = (e) => {

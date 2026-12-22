@@ -4,7 +4,7 @@
   "type": "project",
   "webDir": "dist",
   "server": {
-    "url": "https://rexai.base44.app",
+    "url": "https://chatr3x.com",
     "androidScheme": "https",
     "cleartext": false
   },

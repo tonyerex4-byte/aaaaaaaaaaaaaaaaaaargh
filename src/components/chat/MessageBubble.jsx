@@ -24,7 +24,7 @@ export default function MessageBubble({ message }) {
           </div>
         )}
         {isUser && message.attachment_uri && (
-          <p className="mt-1 text-[10px] text-muted-foreground">Shared with the R3X team for review</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">Saved in this chat only; not included with the AI request</p>
         )}
       </div>
     </div>

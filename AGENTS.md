@@ -1,34 +1,28 @@
-# AGENTS.md
+# R3X AI Project Context
 
-## Project Context
-
-This is a Base44 app repository. Treat it as user-owned application code, keep changes focused on the user's request, and preserve existing project conventions.
-
-Start with `README.md` for local setup, environment variables, and publish workflow.
-
-## Base44 References
-
-- CLI overview: https://docs.base44.com/developers/references/cli/get-started/overview.md
-- Agent skills: https://docs.base44.com/developers/backend/overview/skills.md
-
-If your agent supports Agent Skills, install or update Base44 skills before Base44-specific work:
-
-```bash
-npx skills add base44/skills
-```
+This is a React and Vite application owned by R3X. Keep changes focused, preserve existing features, and follow the conventions in this repository.
 
 ## Key Files
 
-- `src/`: frontend application source.
-- `src/api/base44Client.js`: frontend Base44 SDK client.
-- `vite.config.js`: Vite config and Base44 Vite plugin setup.
+- `src/`: frontend source.
+- `src/api/`: API and authentication clients.
+- `src/lib/`: application state, usage, uploads, and authentication context.
+- `server.mjs`: local production server and backend proxy.
+- `vite.config.js`: Vite configuration.
 - `.env.local`: local-only environment values; never commit secrets.
 
-## Working Notes
+## Development
 
-- Use `base44 dev` as the default local development command when you need the local Base44 backend. It can run the backend and frontend together.
-- When docs or code mention the frontend being started automatically, that usually means the Base44 project config includes `site.serveCommand`, for example `"serveCommand": "npm run dev"` in `base44/config.jsonc`.
-- Use `npm run dev` only for frontend-only work against the hosted Base44 backend.
-- Prefer the existing Base44 CLI workflow over adding new npm scripts for Base44-specific tasks.
-- Reuse the existing SDK client and Vite plugin patterns before adding new Base44 integration paths.
-- Run the relevant checks from `package.json` before finishing code changes.
+- Use `npm run dev` for frontend development.
+- Use `npm start` for the built Node server.
+- Run `npm run build` before finishing frontend changes.
+- Run `npm run lint` and `npm run typecheck` when they are available.
+- Keep provider keys and payment secrets on the server side.
+- Deploy `chatr3x.com` only over HTTPS.
+
+## Architecture Notes
+
+- Public pages live in `src/pages/` and use React Router.
+- Chat, Studio, and settings need backend authorization for production data.
+- Browser storage is not a security boundary; enforce limits and permissions on the server.
+- Supabase credentials must never include the service-role key in browser code.

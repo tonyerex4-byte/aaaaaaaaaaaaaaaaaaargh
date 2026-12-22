@@ -34,23 +34,19 @@ R3X uses free, open-source [Ollama](https://ollama.com) as its primary AI. A bui
 
 ## Google AdSense
 
-- Publish the site, apply at adsense.google.com.
-- Once approved, paste your script tag into `index.html` at the marked
-  **GOOGLE ADSENSE INTEGRATION POINT** comment.
-- Manage the publisher ID and enable/disable switch in Admin → Operations.
+- AdSense is currently disabled. Do not add its Auto ads script globally to `index.html`: this is a single-page app with chat, account, admin, and utility screens that do not contain publisher content.
+- If enabling ads later, place them only on substantive editorial pages (such as original guides) and verify that no ads appear on app, authentication, or utility routes before requesting review.
 
 ## Google Gemini chat
 
-Set these values in `.env.local` for local development:
+Chat requests use the existing server/backend route (`/api/r3xChat`). Configure any Gemini credential in the backend's server-side environment only; do not use a `VITE_` variable, because Vite embeds those values in public browser assets. The backend URL can be set for local development with:
 
 ```bash
-VITE_GEMINI_API_KEY=your_gemini_api_key
-VITE_GEMINI_MODEL=gemini-2.0-flash
 VITE_BACKEND_URL=
 VITE_APP_ID=
 ```
 
-A browser-exposed `VITE_GEMINI_API_KEY` is not suitable for production. For a public deployment, proxy Gemini requests through a server-side endpoint and keep the API key in server environment variables. Never commit `.env.local`.
+The `/api/r3xChat` backend handler must be configured to use the selected AI provider. Never commit `.env.local` or place provider credentials in client-side environment variables.
 
 ## Vertex AI image generation
 

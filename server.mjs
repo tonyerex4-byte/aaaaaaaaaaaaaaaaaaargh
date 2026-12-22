@@ -10,6 +10,8 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(process.env.DIST_DIR || path.join(root, 'dist'));
 const backendUrl = process.env.BACKEND_URL?.replace(/\/$/, '');
 const port = Number(process.env.PORT || 3000);
+const MAX_MEDIA_REQUEST_BYTES = 16 * 1024;
+const MAX_MEDIA_PROMPT_LENGTH = 2000;
 const mimeTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
@@ -204,8 +206,32 @@ createServer(async (req, res) => {
   const requestUrl = new URL(req.url || '/', 'http://localhost');
   try {
     if (req.method === 'POST' && requestUrl.pathname === '/api/generateMedia') {
+      const declaredLength = Number(req.headers['content-length'] || 0);
+      if (declaredLength > MAX_MEDIA_REQUEST_BYTES) {
+        req.resume();
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ message: 'Image generation request is too large.' }));
+        return;
+      }
+
       let body = '';
-      for await (const chunk of req) body += chunk;
+      let bodyBytes = 0;
+      let oversized = false;
+      for await (const chunk of req) {
+        bodyBytes += chunk.length;
+        if (bodyBytes > MAX_MEDIA_REQUEST_BYTES) {
+          oversized = true;
+          body = '';
+          continue;
+        }
+        if (!oversized) body += chunk;
+      }
+      if (oversized) {
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ message: 'Image generation request is too large.' }));
+        return;
+      }
+
       let payload;
       try {
         payload = JSON.parse(body || '{}');
@@ -218,6 +244,11 @@ createServer(async (req, res) => {
       if (payload.type !== 'image' || typeof payload.prompt !== 'string' || !payload.prompt.trim()) {
         res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ message: 'An image prompt is required.' }));
+        return;
+      }
+      if (payload.prompt.trim().length > MAX_MEDIA_PROMPT_LENGTH) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ message: `Image prompts must be ${MAX_MEDIA_PROMPT_LENGTH} characters or fewer.` }));
         return;
       }
 

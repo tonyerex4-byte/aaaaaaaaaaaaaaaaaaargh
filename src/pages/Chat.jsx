@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, Settings as SettingsIcon, Zap, AlertTriangle, Wand2, ShieldCheck } from 'lucide-react';
+import { Menu, Settings as SettingsIcon, Zap, AlertTriangle, Info, Wand2, ShieldCheck } from 'lucide-react';
 import { invoke } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useUsage } from '@/hooks/useUsage';
@@ -73,7 +73,7 @@ export default function Chat() {
     const message = (typeof text === 'string' ? text : input).trim();
     if ((!message && !attachment) || sending) return;
 
-    if (!attachment && !isAdmin && !premiumUntil && used >= limit) {
+    if (message && !isAdmin && !premiumUntil && used >= limit) {
       setNotice({
         type: 'limit',
         text: `You've used all ${limit} free messages for today. Your limit resets at midnight UTC — or unlock unlimited with Premium.`,
@@ -109,15 +109,28 @@ export default function Chat() {
     setActiveId(conversationId);
     setMessages(withUserMessage);
     setInput('');
-    setNotice(null);
+    setNotice(attachment && message ? {
+      type: 'info',
+      text: 'Your text will be sent, but the attached file is saved in this chat only and is not included with the AI request.',
+    } : null);
+
+    if (attachment && !message) {
+      const attachmentNotice = {
+        id: newId(),
+        role: 'assistant',
+        content: 'I saved the attachment in this chat, but I cannot read its contents yet. Paste the relevant text or describe the file and I can help with that.',
+      };
+      const finalMessages = [...withUserMessage, attachmentNotice];
+      saveChat({ ...chat, messages: finalMessages });
+      setMessages(finalMessages);
+      setConversations(listChats(search));
+      return;
+    }
+
     setSending(true);
 
     try {
-      if (attachment) {
-        // Shared file / voice note — kept in this chat on this device.
-        return;
-      }
-      const res = await invoke('r3xChat', { message: defaultContent, history });
+      const res = await invoke('r3xChat', { message, history });
       const data = res.data || {};
       if (!data.reply) throw new Error('no_reply');
       const reply = {
@@ -218,6 +231,8 @@ export default function Chat() {
               <div className={`panel flex items-start gap-3 p-4 ${notice.type === 'limit' ? 'border-accent/50' : 'border-destructive/50'}`}>
                 {notice.type === 'limit' ? (
                   <Zap className="h-5 w-5 shrink-0 text-accent" />
+                ) : notice.type === 'info' ? (
+                  <Info className="h-5 w-5 shrink-0 text-primary" />
                 ) : (
                   <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
                 )}

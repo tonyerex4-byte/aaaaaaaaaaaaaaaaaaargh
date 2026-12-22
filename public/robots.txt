@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rexai.base44.app/sitemap.xml
+Sitemap: https://chatr3x.com/sitemap.xml
