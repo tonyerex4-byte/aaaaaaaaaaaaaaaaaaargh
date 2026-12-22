@@ -169,19 +169,21 @@ export const entities = new Proxy({}, {
     return {
       async filter(criteria = {}, options = {}) {
         const res = await invoke(`entities/${String(entityType)}/filter`, { ...criteria, ...options });
-        return res.data;
+        const data = res.data || {};
+        return { items: data.items || [], ...data };
       },
       async create(payload) {
         const res = await invoke(`entities/${String(entityType)}/create`, payload);
-        return res.data;
+        return res.data || {};
       },
       async update(id, payload) {
         const res = await invoke(`entities/${String(entityType)}/update`, { id, ...payload });
-        return res.data;
+        return res.data || {};
       },
       async list() {
         const res = await invoke(`entities/${String(entityType)}/list`);
-        return res.data;
+        const data = res.data || {};
+        return { items: data.items || [], ...data };
       },
     };
   },

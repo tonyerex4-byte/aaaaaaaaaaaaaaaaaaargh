@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { MessageSquare, ShieldCheck, History, Sparkles, ArrowRight, Share2 } from 'lucide-react';
 import logoUrl from '@/assets/r3x-logo.svg';
 import FaqSection from '@/components/landing/FaqSection';
+import Newsletter from '@/components/Newsletter';
 import PublicNav from '@/components/site/PublicNav';
 import SiteFooter from '@/components/site/SiteFooter';
 import GuideCard from '@/components/site/GuideCard';
@@ -129,6 +130,7 @@ export default function Landing() {
 						More questions? Read the <Link to="/faq" className="text-primary hover:underline">full FAQ</Link> or{' '}
 						<Link to="/contact" className="text-primary hover:underline">contact the team</Link>.
 					</div>
+				<Newsletter />
 				</main>
 			</div>
 

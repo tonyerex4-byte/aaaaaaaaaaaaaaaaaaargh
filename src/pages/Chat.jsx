@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, Settings as SettingsIcon, Zap, AlertTriangle, Info, Wand2, ShieldCheck } from 'lucide-react';
 import { invoke } from '@/api/base44Client';
+import ThemeSelector from '@/components/ThemeSelector';
 import { useAuth } from '@/lib/AuthContext';
 import { useUsage } from '@/hooks/useUsage';
 import { listChats, getChat, saveChat, removeChat, newId, bumpUsage } from '@/lib/localStore';
@@ -220,6 +221,7 @@ export default function Chat() {
             <Link to="/settings" className="hidden rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground md:inline-flex" aria-label="Settings">
               <SettingsIcon className="h-4 w-4" />
             </Link>
+            <ThemeSelector className="hidden sm:block" />
           </div>
         </header>
 
